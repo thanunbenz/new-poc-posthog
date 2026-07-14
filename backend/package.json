@@ -1,0 +1,14 @@
+{
+  "name": "posthog-poc-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "POC backend demonstrating PostHog server-side SDK integration (Phase 5)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "posthog-node": "^4.2.0"
+  }
+}

@@ -1,0 +1,36 @@
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json
+
+# --- Terraform (infra/) ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# --- PostHog source (cloned per posthog/README.md) ---
+posthog/posthog-src/
+
+# --- Backups / dumps ---
+*.sql.gz
+*.dump
+
+# --- Deployment artifacts kept out of the repo (local reference only) ---
+infra/
+ops/
+smoke-test.sh
+
+# --- Logs / temp ---
+*.log
+tmp/
+.DS_Store
+Thumbs.db

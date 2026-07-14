@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PostHog POC — sample app</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+    h1 { font-size: 1.4rem; }
+    button { padding: 10px 16px; margin: 6px 8px 6px 0; border: 0; border-radius: 6px; background: #1d4aff; color: #fff; font-size: 0.95rem; cursor: pointer; }
+    button:hover { background: #163bcc; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 0.85rem; }
+    .status { padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; margin: 12px 0; }
+    .ok { background: #e6f7ec; color: #12633a; }
+    .warn { background: #fff4e0; color: #8a5a00; }
+    code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>PostHog POC — sample app</h1>
+  <p>หน้านี้ demonstrate การ integrate <code>posthog-js</code> (frontend) และเรียก backend ที่ใช้ <code>posthog-node</code> (server-side) — ตาม Phase 5 ของแผน</p>
+
+  <div id="ph-status" class="status warn">initializing PostHog…</div>
+
+  <button onclick="sendEvent()">1) Capture custom event</button>
+  <button onclick="identifyUser()">2) Identify user</button>
+  <button onclick="checkout()">3) Server-side checkout (backend)</button>
+
+  <h3>Output</h3>
+  <pre id="out">(click a button)</pre>
+
+  <!-- PostHog JS snippet (loads array.js from your PostHog instance / Cloud) -->
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+
+    const out = (v) => document.getElementById('out').textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2);
+
+    async function boot() {
+      const cfg = await fetch('/api/config').then(r => r.json()).catch(() => null);
+      const el = document.getElementById('ph-status');
+      if (cfg && cfg.enabled && cfg.posthogKey) {
+        posthog.init(cfg.posthogKey, { api_host: cfg.posthogHost, person_profiles: 'identified_only' });
+        posthog.capture('$pageview');
+        el.className = 'status ok';
+        el.textContent = 'PostHog initialized → ' + cfg.posthogHost + ' (pageview sent)';
+      } else {
+        el.className = 'status warn';
+        el.textContent = 'PostHog not configured — set POSTHOG_PROJECT_API_KEY in .env to enable. (App still works.)';
+      }
+    }
+
+    function sendEvent() {
+      posthog.capture && posthog.capture('checkout_completed', { plan: 'pro', amount: 990 });
+      out('frontend: captured event "checkout_completed" { plan: pro, amount: 990 }');
+    }
+    function identifyUser() {
+      const id = 'poc-user-' + Math.floor(performance.now());
+      posthog.identify && posthog.identify(id, { email: id + '@example.com' });
+      out('frontend: identified user ' + id);
+    }
+    async function checkout() {
+      const res = await fetch('/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: 'poc-user-1', plan: 'pro', amount: 990 }),
+      }).then(r => r.json());
+      out(res);
+    }
+    boot();
+  </script>
+</body>
+</html>

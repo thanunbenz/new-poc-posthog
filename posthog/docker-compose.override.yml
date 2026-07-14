@@ -1,0 +1,43 @@
+# Override for PostHog's hobby stack — apply ON TOP of docker-compose.hobby.yml.
+# Maps to Phase 4 item 6 (resource limits) + Phase 2.5 (move Caddy off host 80/443).
+#
+# Usage (from the checked-out PostHog repo, with this file copied next to it):
+#   docker compose -f docker-compose.hobby.yml -f docker-compose.override.yml up -d
+#
+# WHY mem_limit/cpus and NOT deploy.resources.limits:
+#   deploy.resources.limits is only guaranteed under Docker Swarm and is ignored by
+#   plain `docker compose up` in many versions — the safeguard would silently do nothing.
+#   mem_limit/cpus are service-level keys honored by `docker compose up` directly.
+
+services:
+  # --- Phase 2.5: keep hobby's Caddy OFF host 80/443 so it doesn't collide with
+  #     the production app's proxy. Bind to localhost:8080 and let the central
+  #     front proxy (../proxy/nginx.conf) route analytics.<domain> -> here.
+  caddy:
+    ports: !override
+      - "127.0.0.1:8080:80"
+
+  # --- Phase 4 item 6: cap the heavy services so a PostHog spike can't OOM the box
+  #     and take the co-located production app down. Tune numbers to your instance.
+  clickhouse:
+    mem_limit: 16g
+    mem_reservation: 8g
+    cpus: 6.0
+
+  kafka:
+    mem_limit: 4g
+    mem_reservation: 2g
+    cpus: 2.0
+
+  plugin-server:
+    mem_limit: 4g
+    mem_reservation: 1g
+    cpus: 2.0
+
+  web:
+    mem_limit: 2g
+    cpus: 1.5
+
+  worker:
+    mem_limit: 2g
+    cpus: 1.5
